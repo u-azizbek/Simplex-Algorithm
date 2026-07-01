@@ -37,7 +37,7 @@
 \title{The Simplex Algorithm}
 \def\runtitle{The Simplex Algorithm}                 % short running title
 \author{Azizbek Urmonov}                             % student name
-\def\prepdegree{M.Sc.\ Computer Science}             % preparing degree (edit if needed)
+\def\prepdegree{Master in Artificial Intelligence Engineering} % preparing degree
 
 \makeatletter
 \let\thetitle\@title
@@ -125,8 +125,69 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \section{Introduction}\label{sec:intro}
-% TODO: LP problem, why simplex matters, geometric idea, history, roadmap.
-\emph{Section to be written.}
+
+A \emph{linear program} (LP) asks for the best solution of a system of linear
+constraints under a linear objective. In its most common form it reads
+\begin{equation}\label{eq:lp-intro}
+  \max\{\, c\trans x : Ax \le b \,\},
+\end{equation}
+where $A\in\R^{m\times n}$, $b\in\R^{m}$ and $c\in\R^{n}$ are given, and the
+maximum ranges over all $x\in\R^{n}$ satisfying the $m$ inequalities $Ax\le b$
+simultaneously. Despite this compact description, linear programming is
+remarkably expressive: production planning, transportation and network-flow
+problems, and a great number of combinatorial optimization problems can be cast
+as~\eqref{eq:lp-intro}. In fact, LP relaxations are the backbone of modern
+approximation algorithms, and linear-programming duality --- which we derive as
+a by-product in Section~\ref{sec:duality} --- pervades combinatorial
+optimization~\citep{KorteVygen2012}. Solving LPs efficiently is therefore of
+both practical and theoretical importance.
+
+\paragraph{The geometric idea.}
+The set of feasible points $P=\{x\in\R^{n}:Ax\le b\}$ is an intersection of
+finitely many half-spaces, a convex region called a \emph{polyhedron}. Since the
+objective $c\trans x$ is linear, moving in the direction of $c$ always increases
+it; consequently, if an optimum exists, one is always attained at a
+\emph{corner} (\emph{vertex}) of $P$ --- a point where enough constraints meet
+to pin the solution down completely. This observation is the seed of the
+\textsc{Simplex Algorithm}, invented by George Dantzig in 1947
+\citep{Dantzig1951}: rather than searching the infinitely many points of $P$, it
+inspects only its finitely many vertices. Starting from one vertex, it repeatedly
+slides along an edge of the polyhedron to a neighbouring vertex with a strictly
+better objective value, until no improving edge remains --- at which point the
+current vertex is provably optimal. Each such step is called a \emph{pivot}.
+
+\paragraph{Why the algorithm is subtle.}
+Turning this intuitive picture into a correct algorithm requires care on three
+fronts, and these difficulties organise the present report. First, one must be
+able to \emph{represent} a vertex algebraically and to \emph{recognise
+optimality} from local information; the answer, an accompanying solution of the
+\emph{dual} LP, is what makes the stopping criterion trustworthy. Second, a naive
+choice of which edge to follow can make the algorithm \emph{cycle} forever
+between degenerate vertices without improving; a suitable \emph{pivot rule}, such
+as Bland's rule~\citep{Bland1977}, is needed to guarantee termination. Third,
+even when it terminates, the number of vertices visited can in the worst case be
+exponential: \citet{KleeMinty1972} exhibited instances on which the algorithm
+takes $2^{n}$ steps, so the Simplex Algorithm is \emph{not} a polynomial-time
+algorithm. Remarkably, it is nonetheless one of the fastest and most widely used
+optimization methods in practice, a gap between theory and experience that
+motivated the average-case and smoothed analyses of
+\citet{Borgwardt1982} and \citet{SpielmanTeng2004}.
+
+\paragraph{Contribution and outline.}
+This report follows the treatment of the Simplex Algorithm in
+\citet[\S3.2--3.3]{KorteVygen2012}, but aims to add value by supplying the
+geometric intuition behind each algebraic step, by expanding the correctness and
+termination proofs with the details that the textbook leaves to the reader, and
+by carrying a concrete LP through the method tableau by tableau.
+Section~\ref{sec:prelim} collects the facts about polyhedra and vertices that we
+need. Section~\ref{sec:simplex} states the algorithm and interprets a single
+pivot geometrically. Section~\ref{sec:correctness} proves that it is correct and
+terminates, along the way meeting weak duality. Section~\ref{sec:example} runs
+the method in full on a small example. Section~\ref{sec:complexity} discusses
+worst-case, average-case and smoothed running time as well as an efficient
+tableau implementation. Section~\ref{sec:duality} shows how the algorithm yields
+the Duality Theorem and complementary slackness, and Section~\ref{sec:conclusion}
+concludes.
 
 \section{Preliminaries}\label{sec:prelim}
 % TODO: polyhedra, faces/vertices/basic solutions, LP standard forms.
