@@ -21,8 +21,9 @@
 \usepackage{amsmath,amsthm,amssymb} % theorem environments and math
 \usepackage{graphicx,xspace}
 \usepackage{booktabs} % nicer tables for the simplex tableaux
+\usepackage{subcaption} % side-by-side sub-figures
 \usepackage{tikz}     % geometric figures
-\usetikzlibrary{arrows.meta,patterns}
+\usetikzlibrary{arrows.meta,patterns,calc,decorations.pathreplacing}
 
 \usepackage{parskip} % no indented paragraphs
 \usepackage{etoolbox} % fix a small issue between parskip and amsthm
@@ -190,12 +191,385 @@ the Duality Theorem and complementary slackness, and Section~\ref{sec:conclusion
 concludes.
 
 \section{Preliminaries}\label{sec:prelim}
-% TODO: polyhedra, faces/vertices/basic solutions, LP standard forms.
-\emph{Section to be written.}
+
+Throughout, $A\in\R^{m\times n}$ is the constraint matrix, $b\in\R^{m}$ and
+$c\in\R^{n}$. For a set $J\subseteq\{1,\dots,m\}$ of row indices we write $A_{J}$
+for the submatrix of $A$ formed by the rows in $J$ and $b_{J}$ for the
+corresponding subvector of $b$; for a single index $i$ we abbreviate
+$a_{i}:=A_{\{i\}}$ (the $i$-th row) and $\beta_{i}:=b_{i}$, so the $i$-th
+constraint is $a_{i}x\le\beta_{i}$. This bookkeeping, taken
+from~\citet{KorteVygen2012}, lets us speak about \emph{selecting} constraints,
+which is exactly what the Simplex Algorithm does.
+
+\subsection{Polyhedra, faces and vertices}
+
+\begin{definition}\label{def:polyhedron}
+A \emph{polyhedron} in $\R^{n}$ is a set of the form
+$P=\{x\in\R^{n}:Ax\le b\}$, \ie an intersection of finitely many half-spaces. A
+bounded polyhedron is called a \emph{polytope}.
+\end{definition}
+
+A polyhedron is convex, being an intersection of the convex half-spaces
+$\{x:a_{i}x\le\beta_{i}\}$. To speak about its corners we use supporting
+hyperplanes.
+
+\begin{definition}\label{def:face}
+Let $P=\{x:Ax\le b\}$ be a nonempty polyhedron and let $c\neq 0$ be a vector for
+which $\delta:=\max\{cx:x\in P\}$ is finite. The hyperplane $\{x:cx=\delta\}$ is
+called a \emph{supporting hyperplane} of $P$, and the set $\{x\in P:cx=\delta\}$
+is called a \emph{face} of $P$; by convention $P$ itself is also a face. A face
+consisting of a single point $\{x\}$ is a \emph{vertex} of $P$; $x$ is then also
+called a \emph{basic solution} of $Ax\le b$.
+\end{definition}
+
+Geometrically, a supporting hyperplane touches $P$ ``from outside'' along a face:
+tilting the objective $c$ selects, as its set of maximisers, a facet, an edge, a
+vertex, or the whole polyhedron. A vertex is a $0$-dimensional face --- a genuine
+corner. For the algorithm we need to recognise such corners \emph{algebraically},
+from the constraints that hold with equality there.
+
+\begin{definition}\label{def:active}
+For a point $x\in P$, an inequality $a_{i}x\le\beta_{i}$ is \emph{active}
+(or \emph{tight}) at $x$ if $a_{i}x=\beta_{i}$. We write
+$J(x):=\{i:a_{i}x=\beta_{i}\}$ for the set of indices of active constraints.
+\end{definition}
+
+The following characterisation is the workhorse of the whole chapter: it says a
+vertex is precisely a point that is ``locked in place'' by $n$ linearly
+independent active constraints. It is a specialisation of Propositions~3.4 and
+3.9 of~\citet{KorteVygen2012}; we give a direct, self-contained proof because the
+intuition it provides drives every pivot step later.
+
+\begin{proposition}\label{prop:vertex-char}
+Let $P=\{x:Ax\le b\}$ be a nonempty polyhedron and $x\in P$. Then $x$ is a vertex
+of $P$ if and only if $\rank(A_{J(x)})=n$, \ie the active constraints at $x$
+contain $n$ linearly independent rows.
+\end{proposition}
+
+\begin{proof}
+Write $J:=J(x)$ for the active set.
+
+\emph{($\Leftarrow$) Suppose $\rank(A_{J})=n$.}
+Then the system $A_{J}y=b_{J}$ has $x$ as its \emph{unique} solution, since a
+matrix of rank $n$ has trivial kernel: if $A_{J}y=b_{J}=A_{J}x$ then
+$A_{J}(y-x)=0$ forces $y=x$. Now let $c$ be the sum of the rows of $A_{J}$ and
+$\delta$ the sum of the corresponding entries of $b_{J}$. For every $z\in P$ we
+have $a_{i}z\le\beta_{i}$ for all $i\in J$, hence $cz\le\delta$, with equality
+exactly when $a_{i}z=\beta_{i}$ for all $i\in J$, \ie when $A_{J}z=b_{J}$, \ie
+when $z=x$. Thus $\{x\}=\{z\in P:cz=\delta\}$ is a face, so $x$ is a vertex.
+
+\emph{($\Rightarrow$) Suppose $\rank(A_{J})<n$.}
+Then the rows in $J$ do not span $\R^{n}$, so there is a direction $d\neq 0$ with
+$A_{J}d=0$. Consider the segment $x\pm\varepsilon d$. For an active constraint
+$i\in J$ we have $a_{i}(x\pm\varepsilon d)=a_{i}x\pm\varepsilon a_{i}d=\beta_{i}$,
+so it stays satisfied (with equality). For an \emph{inactive} constraint
+$i\notin J$ we have $a_{i}x<\beta_{i}$, a strict inequality with a positive slack;
+choosing $\varepsilon>0$ small enough that
+$\varepsilon\,|a_{i}d|\le\beta_{i}-a_{i}x$ for all such $i$ keeps
+$a_{i}(x\pm\varepsilon d)\le\beta_{i}$. Hence both $x+\varepsilon d$ and
+$x-\varepsilon d$ lie in $P$, and $x=\tfrac12(x+\varepsilon d)+\tfrac12
+(x-\varepsilon d)$ is the midpoint of a nondegenerate segment inside $P$. A single
+point that is the interior of a segment cannot be a face (any supporting
+hyperplane attaining its maximum at $x$ would attain it along the whole segment),
+so $x$ is not a vertex.
+\end{proof}
+
+Proposition~\ref{prop:vertex-char} has two consequences that shape the algorithm.
+
+\begin{corollary}\label{cor:basis-count}
+Every vertex $x$ of $P$ is determined by a set $J$ of $n$ row indices with
+$A_{J}$ nonsingular and $A_{J}x=b_{J}$. Consequently $P$ has at most
+$\binom{m}{n}$ vertices.
+\end{corollary}
+
+\begin{proof}
+By Proposition~\ref{prop:vertex-char} the active rows $A_{J(x)}$ have rank $n$, so
+they contain $n$ linearly independent rows; let $J$ index such a choice. Then
+$A_{J}$ is a nonsingular $n\times n$ matrix and $x=(A_{J})^{-1}b_{J}$ is the
+unique solution of $A_{J}x=b_{J}$. Thus each vertex arises from one of the
+$\binom{m}{n}$ possible index sets $J$, and distinct vertices need distinct
+$J$'s.
+\end{proof}
+
+Such an $n$-element set $J$ with $A_{J}$ nonsingular is called a \emph{basis}, and
+the vertex $x=(A_{J})^{-1}b_{J}$ is the \emph{basic solution} associated with it.
+The Simplex Algorithm is, in essence, a rule for moving from one basis to a
+neighbouring one. Note that a single vertex may admit several bases when more than
+$n$ constraints are active there --- this is the phenomenon of \emph{degeneracy},
+which we will see is exactly what threatens termination in
+Section~\ref{sec:correctness}.
+
+\subsection{Existence of vertices and standard form}
+
+Not every polyhedron has a vertex: the feasible region $\{x\in\R^{2}:x_{1}+x_{2}
+\le 1\}$ is a half-plane with none. Proposition~\ref{prop:vertex-char} pinpoints
+the reason --- one can only accumulate $n$ independent active rows if $A$ itself
+has rank $n$.
+
+\begin{corollary}\label{cor:pointed}
+A nonempty polyhedron $P=\{x:Ax\le b\}$ has at least one vertex if and only if
+$\rank(A)=n$. Such polyhedra are called \emph{pointed}.
+\end{corollary}
+
+\begin{proof}
+If $\rank(A)=n$ then, starting from any feasible point and repeatedly moving along
+a direction $d\neq 0$ in the kernel of the currently active rows until a new
+constraint becomes tight, one reaches a point with $n$ independent active rows (the
+argument is made precise in \citealp[Prop.~3.9, Cor.~3.10]{KorteVygen2012}); this
+is a vertex. Conversely, if $\rank(A)<n$ there is a direction $d\neq0$ with $Ad=0$,
+so every feasible point $x$ yields a whole line $x+\R d\subseteq P$, and no point
+can be a $0$-dimensional face.
+\end{proof}
+
+This is why one usually brings a general LP into a form whose polyhedron is
+guaranteed to be pointed. Substituting every free variable $x_{j}$ by a difference
+$x_{j}=u_{j}-v_{j}$ with $u_{j},v_{j}\ge 0$, one may assume the \emph{standard
+form}
+\begin{equation}\label{eq:standard-form}
+  \max\{\, c\trans x : Ax\le b,\ x\ge 0 \,\}.
+\end{equation}
+The nonnegativity constraints $x\ge 0$ contribute the rows $-I$ to the constraint
+matrix, which already have rank $n$; hence the feasible polyhedron
+of~\eqref{eq:standard-form} is always pointed and, if nonempty, has a vertex.
+The Simplex Algorithm we describe next takes such a vertex as its starting point;
+how to obtain an initial vertex in the first place is addressed in
+Section~\ref{sec:complexity}.
 
 \section{The Simplex Algorithm}\label{sec:simplex}
-% TODO: vertex-following idea, formal statement (algorithm2e), pivot step, Bland's rule.
-\emph{Section to be written.}
+
+We now assume, as justified in Section~\ref{sec:prelim}, that the polyhedron
+$P=\{x:Ax\le b\}$ is pointed and that a vertex $x$ is given. The Simplex
+Algorithm of \citet{Dantzig1951} improves this vertex step by step. This section
+states the method, following~\citet[\S3.2]{KorteVygen2012}, and --- as the main
+added value --- explains what each algebraic line \emph{does to the geometry}.
+
+\subsection{From one vertex to a better neighbour}
+
+By Corollary~\ref{cor:basis-count} the current vertex $x$ is described by a basis
+$J$: a set of $n$ row indices with $A_{J}$ nonsingular and $A_{J}x=b_{J}$. The
+$n$ active constraints in $J$ are the ``walls'' the vertex leans against. To
+improve the objective we would like to leave one wall while sliding along the
+other $n-1$, which traces an \emph{edge} of the polyhedron leading to an adjacent
+vertex. Three questions must be answered: (i) are we already optimal? (ii) if
+not, which wall should we leave, and in which direction do we move? (iii) how far
+can we go before a new wall stops us? The three questions correspond exactly to
+the optimality test, the choice of the entering direction, and the ratio test.
+
+\subsection{The algorithm}
+
+\begin{minipage}{\textwidth}
+\begin{algorithm}[H]
+\caption{\textsc{Simplex Algorithm}}\label{algo:simplex}
+\SetKwInOut{Input}{Input}
+\SetKwInOut{Output}{Output}
+\SetKw{KwAnd}{and}
+\SetKw{KwReturn}{return}
+\DontPrintSemicolon
+\Input{$A\in\R^{m\times n}$, $b\in\R^{m}$, $c\in\R^{n}$, and a vertex $x$ of
+       $P=\{x:Ax\le b\}$.}
+\Output{an optimal vertex $x$ together with a certificate $y$; \emph{or} a
+        direction $w$ with $Aw\le\zero$ \KwAnd $cw>0$ (the LP is unbounded).}
+\BlankLine
+Choose a basis $J$: $n$ row indices with $A_{J}$ nonsingular and
+   $A_{J}x=b_{J}$.\label{line:basis}\;
+\While{\textnormal{true}}{
+   Compute $y$ with $y_{J}:=c\,(A_{J})^{-1}$ and $y_{i}:=0$ for $i\notin J$,
+      so that $c=yA$.\label{line:y}\;
+   \lIf{$y\ge\zero$}{\KwReturn $x$ (optimal) \KwAnd $y$.\label{line:opt}}
+   Let $i$ be the smallest index with $y_{i}<0$.\label{line:enter}\;
+   Let $w$ be the column of $-(A_{J})^{-1}$ with index $i$, so that
+      $A_{J\setminus\{i\}}\,w=\zero$ and $a_{i}w=-1$.\label{line:direction}\;
+   \lIf{$Aw\le\zero$}{\KwReturn $w$ (the LP is unbounded).\label{line:unbounded}}
+   $\displaystyle \lambda:=\min\Bigl\{\tfrac{\beta_{j}-a_{j}x}{a_{j}w}:
+      j\in\{1,\dots,m\},\ a_{j}w>0\Bigr\}$;\newline
+      let $j$ be the smallest index attaining the minimum.\label{line:ratio}\;
+   $J:=(J\setminus\{i\})\cup\{j\}$;\qquad $x:=x+\lambda w$.\label{line:update}\;
+}
+\end{algorithm}
+\end{minipage}
+
+\subsection{Anatomy of a pivot}
+
+Each of the seven lines inside the loop has a concrete geometric meaning; making
+this explicit is where the algebra becomes intuitive.
+
+\paragraph{The optimality test (lines \ref{line:y}--\ref{line:opt}).}
+The vector $y$ expresses the objective $c$ as a linear combination of the active
+constraint normals: since $c=yA$ and $y$ vanishes outside $J$, we have
+$c=\sum_{i\in J}y_{i}a_{i}$. If all $y_{i}\ge 0$, then $c$ is a
+\emph{nonnegative} combination of the walls' outward normals. Intuitively, every
+feasible direction $d$ from $x$ must point ``into'' the polyhedron, satisfying
+$a_{i}d\le 0$ for the active constraints, so $cd=\sum_{i\in J}y_{i}(a_{i}d)\le 0$:
+no feasible move can increase the objective, and $x$ is optimal. The certificate
+$y$ is in fact a feasible solution of the \emph{dual} LP (Section~\ref{sec:duality}),
+which is what makes optimality provable rather than merely plausible.
+
+\paragraph{Choosing the wall to leave (lines \ref{line:enter}--\ref{line:direction}).}
+If some $y_{i}<0$, the constraint $i$ is ``pulling against'' the objective and is
+worth leaving. The direction $w$ is defined to keep all \emph{other} active
+constraints tight, $A_{J\setminus\{i\}}w=\zero$, while relaxing constraint $i$
+via $a_{i}w=-1<0$. Thus moving to $x+\lambda w$ decreases $a_{i}x$ below
+$\beta_{i}$ --- we step off wall $i$ into its interior --- and stays on the
+remaining $n-1$ walls, so $w$ is precisely the edge of $P$ emanating from $x$.
+The objective changes at rate
+\begin{equation}\label{eq:improve-rate}
+  cw \;=\; (yA)w \;=\; y(Aw) \;=\; y_{i}\,(a_{i}w) \;=\; -y_{i} \;>\;0,
+\end{equation}
+where the third equality uses $a_{k}w=0$ for the other active $k\in J$ and
+$y_{k}=0$ for $k\notin J$. So the chosen edge strictly improves the objective.
+
+\paragraph{Detecting unboundedness (line \ref{line:unbounded}).}
+If $Aw\le\zero$, then $a_{j}(x+\mu w)\le a_{j}x\le\beta_{j}$ for \emph{every}
+constraint $j$ and every step length $\mu\ge 0$: the whole ray $x+\mu w$ stays
+feasible. Since $cw>0$ by~\eqref{eq:improve-rate}, the objective grows without
+bound along this ray, and $w$ is a certificate of unboundedness.
+
+\paragraph{The ratio test (line \ref{line:ratio}).}
+Otherwise some constraints have $a_{j}w>0$ and will eventually be violated as we
+advance. Feasibility of $x+\lambda w$ requires
+$a_{j}(x+\lambda w)\le\beta_{j}$, \ie
+$\lambda\le(\beta_{j}-a_{j}x)/(a_{j}w)$ for each such $j$. The largest admissible
+step is therefore the minimum of these ratios, and the constraint $j$ attaining it
+is the new wall we hit --- the one that \emph{enters} the basis as $i$
+\emph{leaves} it (line~\ref{line:update}). Geometrically we have walked along the
+edge $w$ from $x$ to the adjacent vertex $x+\lambda w$.
+
+Figure~\ref{fig:walk} shows the effect over several pivots: the algorithm follows
+a monotone-improving path of edges along the boundary of $P$ until it reaches the
+corner that maximises $c$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.15,>=Stealth,
+    vtx/.style={circle,fill=black,inner sep=1.7pt}]
+  % feasible polygon (vertices ordered CCW)
+  \coordinate (v0) at (0,0);
+  \coordinate (v1) at (3.2,0);
+  \coordinate (v2) at (4.2,2);
+  \coordinate (v3) at (2,3.6);
+  \coordinate (v4) at (-0.2,2);
+  \fill[blue!8] (v0)--(v1)--(v2)--(v3)--(v4)--cycle;
+  % objective contour lines (level sets of c^T x), perpendicular to c=(0.3,1)
+  \begin{scope}
+    \clip (v0)--(v1)--(v2)--(v3)--(v4)--cycle;
+    \foreach \k in {0.4,1.2,2.0,2.8,3.6}{
+      \draw[gray!55,dashed] (-1.5,{\k+0.45}) -- (6,{\k-1.2});
+    }
+  \end{scope}
+  \draw[thick,blue!60] (v0)--(v1)--(v2)--(v3)--(v4)--cycle;
+  % simplex path
+  \draw[->,line width=1.4pt,red!80!black] (v0)--(v1);
+  \draw[->,line width=1.4pt,red!80!black] (v1)--(v2);
+  \draw[->,line width=1.4pt,red!80!black] (v2)--(v3);
+  % vertices
+  \foreach \p in {v0,v1,v2,v3,v4}{\node[vtx] at (\p){};}
+  \node[below left=-1pt]  at (v0){\small start $x^{(0)}$};
+  \node[below right=-1pt] at (v1){\small $x^{(1)}$};
+  \node[right]            at (v2){\small $x^{(2)}$};
+  \node[above]            at (v3){\small $x^{\ast}$ (optimal)};
+  % objective legend, placed clear of the polygon on the right
+  \begin{scope}[shift={(5.55,1.15)}]
+    \draw[->,line width=1pt] (0,0)--(0.28,0.93) node[above,inner sep=1pt]{$c$};
+    \node[below,align=center,text width=2.4cm] at (0.14,-0.05)
+      {\small objective\\[-2pt]\small increases\\[-2pt]\small (dashed level sets)};
+  \end{scope}
+\end{tikzpicture}
+\caption{The objective $c^{\top}x$ is constant along each dashed level line and
+grows in the direction of $c$; the maximum is therefore attained at the corner
+$x^{\ast}$ pushed farthest that way. The Simplex Algorithm reaches it by walking
+from vertex to vertex along improving edges of $P$, one pivot per red arrow.}
+\label{fig:walk}
+\end{figure}
+
+Two further pictures make the two most important pivot decisions concrete.
+Figure~\ref{fig:pivot-intuitions}(a) illustrates the optimality test: at
+$x^{\ast}$ the objective $c$ lies \emph{inside the cone} spanned by the outward
+normals of the active constraints, which is exactly the condition $y\ge\zero$ of
+line~\ref{line:opt} --- no feasible direction forms an acute angle with $c$, so
+none can improve it. Figure~\ref{fig:pivot-intuitions}(b) zooms in on a single
+pivot: the algorithm leaves the wall $a_{i}$ (dashed) while sliding along the
+shared wall $a_{k}$ in direction $w$, until the new wall $a_{j}$ stops it at the
+adjacent vertex $x+\lambda w$.
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}{0.48\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.0,>=Stealth]
+  \coordinate (x) at (0,0);
+  % two active constraint edges meeting at x* (feasible region below)
+  \draw[thick,blue!60] (x) -- (-2.1,-1.35);
+  \draw[thick,blue!60] (x) -- (2.1,-1.35);
+  \fill[blue!8] (x)--(-2.1,-1.35)--(-2.1,-2.1)--(2.1,-2.1)--(2.1,-1.35)--cycle;
+  \node[blue!55] at (0,-1.7){\small $P$};
+  % cone of outward normals (upward wedge)
+  \fill[orange!22] (x) -- (-0.78,1.25) arc[start angle=122,end angle=58,radius=1.47] -- cycle;
+  % outward normals of the two walls
+  \draw[->,thick,orange!75!black] (x)--(-0.78,1.25) node[left]{\small $a_{i}$};
+  \draw[->,thick,orange!75!black] (x)--(0.78,1.25)  node[right]{\small $a_{k}$};
+  % objective inside the cone
+  \draw[->,line width=1pt,black] (x)--(0.16,1.45) node[above,inner sep=1pt]{$c$};
+  \node[fill=black,circle,inner sep=1.7pt] at (x){};
+  \node[below right=0pt] at (x){\small $x^{\ast}$};
+\end{tikzpicture}
+\caption{Optimality: $c$ lies in the cone of active normals ($y\ge\zero$).}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.48\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.0,>=Stealth]
+  \coordinate (x)  at (0,1.9);
+  \coordinate (xp) at (2.7,0.55);   % x + lambda w
+  % shared wall a_k : the edge we slide along (stays active)
+  \draw[thick,blue!60] (-0.55,2.17) -- (3.5,0.13);
+  % leaving wall a_i : active at x, we step off it (dashed)
+  \draw[thick,blue!35,dashed] (x) -- (-1.05,1.05) node[left]{\small $a_{i}$ (leaves)};
+  % entering wall a_j : hit at x' (enters)
+  \draw[thick,blue!60] (xp) -- (3.35,1.35) node[right]{\small $a_{j}$ (enters)};
+  % feasible side shading
+  \fill[blue!8] (-0.55,2.17)--(3.5,0.13)--(3.5,-0.4)--(-0.55,-0.4)--cycle;
+  % edge direction w
+  \draw[->,line width=1.3pt,red!80!black] (x)--(xp);
+  \node[above right] at ($(x)!0.5!(xp)$){\small $w$};
+  % vertices
+  \node[fill=black,circle,inner sep=1.7pt] at (x){};
+  \node[fill=black,circle,inner sep=1.7pt] at (xp){};
+  \node[above left]  at (x){\small $x$};
+  \node[below right=-1pt] at (xp){\small $x+\lambda w$};
+  \node[blue!55] at (1.4,0.35){\small $a_{k}$};
+\end{tikzpicture}
+\caption{A pivot: leave $a_{i}$, slide along $a_{k}$, arrive at $a_{j}$.}
+\end{subfigure}
+\caption{The two decisive pivot tests, seen geometrically. (a) The stopping
+criterion $y\ge\zero$ means the objective points into the cone generated by the
+outward normals of the constraints active at $x^{\ast}$, so every feasible move
+makes a non-acute angle with $c$ and cannot increase it. (b) A single improving
+pivot slides along the edge $w$ that keeps the shared walls active and leaves the
+wall $a_{i}$, halting where the ratio test hits the new wall $a_{j}$.}
+\label{fig:pivot-intuitions}
+\end{figure}
+
+\subsection{Pivot rules and Bland's rule}
+
+Lines~\ref{line:enter} and~\ref{line:ratio} may leave a genuine choice: several
+indices may have $y_{i}<0$ (several improving edges), and several constraints may
+attain the minimum ratio (this happens exactly at a \emph{degenerate} vertex,
+where more than $n$ constraints are active). A rule that resolves these ties is
+called a \emph{pivot rule}. The choice matters more than it first appears: with a
+careless rule the algorithm can return to a basis it has already visited and loop
+forever, even though the objective never strictly decreases. Such
+\emph{cycling} can only occur through degenerate pivots with step length
+$\lambda=0$, where $x$ does not actually move.
+
+The rule used in Algorithm~\ref{algo:simplex} --- always pick the \emph{smallest}
+eligible index, both for the entering index $i$ and for the leaving index $j$ ---
+is \emph{Bland's rule}~\citep{Bland1977}. Its one virtue is that it provably
+prevents cycling, so the algorithm terminates; we prove this in
+Section~\ref{sec:correctness}. It is not the only anti-cycling rule: the
+lexicographic rule of \citet{DantzigOrdenWolfe1955} also works, and Dantzig's
+original ``most negative $y_{i}$'' rule is fast in practice but can cycle in the
+presence of degeneracy. We adopt Bland's rule because it makes the termination
+proof clean.
 
 \section{Correctness and Termination}\label{sec:correctness}
 % TODO: invariants, weak duality, optimality/unboundedness, anti-cycling proof.
