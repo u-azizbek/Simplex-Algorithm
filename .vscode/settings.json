@@ -1,0 +1,36 @@
+{
+  // --- LaTeX Workshop build configuration -------------------------------
+  // Uses latexmk so that pdflatex -> bibtex -> pdflatex -> pdflatex is run
+  // automatically (needed because the report uses a .bib bibliography).
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "latexmk (pdf)",
+      "tools": ["latexmk"]
+    }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk",
+      "command": "latexmk",
+      "args": [
+        "-pdf",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-synctex=1",
+        "%DOC%"
+      ]
+    }
+  ],
+  // Build the report whenever it is saved.
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  // Keep the workspace tidy: put/clean auxiliary files.
+  "latex-workshop.latex.autoClean.run": "onBuilt",
+  "latex-workshop.latex.clean.fileTypes": [
+    "*.aux", "*.bbl", "*.blg", "*.idx", "*.ind", "*.lof", "*.lot",
+    "*.out", "*.toc", "*.acn", "*.acr", "*.alg", "*.glg", "*.glo",
+    "*.gls", "*.fls", "*.log", "*.fdb_latexmk", "*.snm", "*.nav",
+    "*.synctex.gz"
+  ],
+  // Open the PDF in a VS Code tab next to the source.
+  "latex-workshop.view.pdf.viewer": "tab"
+}

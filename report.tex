@@ -1,0 +1,162 @@
+\documentclass[11pt]{article}
+
+\usepackage{fancyhdr}
+\usepackage{vmargin}
+% 1 inch margins (assignment requirement). 2.54cm = 1in on all four sides.
+\setmarginsrb{2.54 cm}{2.54 cm}{2.54 cm}{2.54 cm}{1 cm}{0.6 cm}{1 cm}{0.6 cm}
+
+\usepackage[british]{babel}
+\usepackage[utf8]{inputenc}
+
+\usepackage{natbib} % handle bibliography
+\renewcommand{\bibsection}{ % add the bibliography to TOC
+  \section*{\bibname}
+  \addcontentsline{toc}{section}{\bibname}
+}
+
+\usepackage[linesnumbered,ruled]{algorithm2e} % pseudocode
+
+\usepackage[hidelinks]{hyperref} % clickable links and references
+
+\usepackage{amsmath,amsthm,amssymb} % theorem environments and math
+\usepackage{graphicx,xspace}
+\usepackage{booktabs} % nicer tables for the simplex tableaux
+\usepackage{tikz}     % geometric figures
+\usetikzlibrary{arrows.meta,patterns}
+
+\usepackage{parskip} % no indented paragraphs
+\usepackage{etoolbox} % fix a small issue between parskip and amsthm
+\makeatletter
+\patchcmd\deferred@thm@head
+  {\addvspace{-\parskip}}
+  {}
+  {}{\typeout{\string\deferred@thm@head patch failed!}}
+\makeatother
+
+%% Title-page information
+\title{The Simplex Algorithm}
+\def\runtitle{The Simplex Algorithm}                 % short running title
+\author{Azizbek Urmonov}                             % student name
+\def\prepdegree{M.Sc.\ Computer Science}             % preparing degree (edit if needed)
+
+\makeatletter
+\let\thetitle\@title
+\let\theauthor\@author
+\let\thedate\@date
+\makeatother
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\theauthor}
+\lhead{\runtitle}
+\cfoot{\thepage}
+
+%% Theorem environments
+\newtheorem{theorem}             {Theorem}
+\newtheorem{lemma}      [theorem]{Lemma}
+\newtheorem{corollary}  [theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition} [theorem]{Definition}
+\newtheorem{example}    [theorem]{Example}
+\newtheorem{remark}     [theorem]{Remark}
+
+%% English/Latin abbreviations
+\newcommand{\ie}{i.\,e.\xspace}
+\newcommand{\eg}{e.\,g.\xspace}
+\newcommand{\cf}{c.\,f.\xspace}
+\newcommand{\wrt}{w.\,r.\,t.\xspace}
+\newcommand{\wlg}{w.\,l.\,o.\,g.\xspace}
+
+%% Mathematical notation
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\trans}{^{\top}}          % transpose
+\newcommand{\zero}{\mathbf{0}}        % zero vector
+\newcommand{\one}{\mathbf{1}}         % all-ones vector
+\DeclareMathOperator*{\argmax}{argmax}
+\DeclareMathOperator*{\argmin}{argmin}
+\newcommand*{\bigO}{\mathcal{O}}
+\newcommand{\rank}{\operatorname{rank}}
+
+\begin{document}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% TITLE PAGE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{titlepage}
+	\centering
+    \vspace*{0.5 cm}
+    \includegraphics[scale=0.85]{Logo_FIM.png}\\[1.0 cm]
+    \vspace*{0.5 cm}
+	\textsc{\large Report for the written work}\\[0.5 cm]
+	\textsc{\Large Module: Efficient Algorithms}\\[0.5 cm]
+	\rule{\linewidth}{0.2 mm} \\[0.4 cm]
+	{\huge\bfseries\thetitle\par}
+	\rule{\linewidth}{0.2 mm} \\[1.5 cm]
+
+	\begin{minipage}{0.4\textwidth}
+    \begin{flushleft} \large
+        \emph{Author:}\\
+        \theauthor
+    \end{flushleft}
+    \end{minipage}~
+    \begin{minipage}{0.58\textwidth}
+    \begin{flushright} \large
+        \emph{Preparing degree:} \\
+        \prepdegree
+    \end{flushright}
+	\end{minipage}\\[2 cm]
+
+	{\large \thedate}\\[2 cm]
+	\vfill
+\end{titlepage}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section*{Abstract}
+% TODO: write abstract (short paragraph: what the report covers and its value).
+\emph{Abstract to be written.}
+
+\tableofcontents
+\pagebreak
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Introduction}\label{sec:intro}
+% TODO: LP problem, why simplex matters, geometric idea, history, roadmap.
+\emph{Section to be written.}
+
+\section{Preliminaries}\label{sec:prelim}
+% TODO: polyhedra, faces/vertices/basic solutions, LP standard forms.
+\emph{Section to be written.}
+
+\section{The Simplex Algorithm}\label{sec:simplex}
+% TODO: vertex-following idea, formal statement (algorithm2e), pivot step, Bland's rule.
+\emph{Section to be written.}
+
+\section{Correctness and Termination}\label{sec:correctness}
+% TODO: invariants, weak duality, optimality/unboundedness, anti-cycling proof.
+\emph{Section to be written.}
+
+\section{A Worked Example}\label{sec:example}
+% TODO: small LP run tableau by tableau (the main added value).
+\emph{Section to be written.}
+
+\section{Complexity and Practical Behaviour}\label{sec:complexity}
+% TODO: Klee-Minty worst case, average/smoothed analysis, tableau implementation.
+\emph{Section to be written.}
+
+\section{Duality as a By-product}\label{sec:duality}
+% TODO: how simplex yields the Duality Theorem and complementary slackness.
+\emph{Section to be written.}
+
+\section{Conclusion}\label{sec:conclusion}
+% TODO: summary and outlook.
+\emph{Section to be written.}
+
+\bibliographystyle{abbrvnat}
+\bibliography{references}
+
+\end{document}
