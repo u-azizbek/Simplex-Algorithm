@@ -640,17 +640,19 @@ $r\in J^{(p)}$. We derive a contradiction by locating $r$.
 
 \emph{No index above $h$ works.} Indices greater than $h$ neither leave nor enter
 during the cycle (as $h$ is the highest that moves), so they stay in every basis
-of the cycle; if $r>h$ then $r\in J^{(q)}$, and since $r\neq h$ we have
-$r\in J^{(q)}\setminus\{h\}$, whence $a_{r}w'=0$ by the definition of $w'$ --- a
-contradiction. Hence $r\le h$.
+of the cycle; if $r>h$ then $r\in J^{(q)}$. The direction $w'$ zeroes every row
+of $J^{(q)}$ except the leaving index at iteration $q$, which is $\le h<r$; hence
+$a_{r}w'=0$ --- a contradiction. Thus $r\le h$.
 
 \emph{But no index $\le h$ works either.} At iteration $p$, Bland's entering rule
 picks $h$ as the \emph{smallest} index with $y'_{i}<0$; therefore, for $r\le h$,
 the inequality $y'_{r}<0$ holds exactly when $r=h$, \ie $y'_{h}<0$ and
 $y'_{r}\ge0$ for $r<h$. At
 iteration $q$, Bland's leaving rule picks $h$ as the \emph{smallest} index
-attaining the minimum ratio. Since $\lambda=0$ and every $r\in J^{(p)}=J^{(q)}$
-satisfies $a_{r}x^{\ast}=\beta_{r}$, any index $r$ with $a_{r}w'>0$ attains the
+attaining the minimum ratio. Since $\lambda=0$ the vertex does not move during the
+cycle, so every basis in it --- in particular $J^{(q)}$ --- consists of constraints
+active at $x^{\ast}$; hence $a_{r}x^{\ast}=\beta_{r}$ for every $r\in J^{(q)}$, and
+any index $r$ with $a_{r}w'>0$ attains the
 ratio $0$ and hence the minimum; by minimality of $h$ this forces, for $r\le h$,
 that $a_{r}w'>0$ holds exactly when $r=h$, \ie $a_{h}w'>0$ and $a_{r}w'\le0$ for
 $r<h$.
@@ -706,8 +708,9 @@ $\lambda=1$, moving to $x=(3,1)$ (row $4$ out, row $2$ in).
 With $J=\{1,2\}$, $x=(3,1)$, we get $y_{1}=y_{2}=\tfrac12\ge\zero$, so the
 algorithm stops. The optimum is $x^{\ast}=(3,1)$ with value $5$, and
 $y=(\tfrac12,\tfrac12,0,0)$ is the dual certificate:
-$yb=\tfrac12\cdot4+\tfrac12\cdot6=5=cx^{\ast}$, the equality of
-Proposition~\ref{prop:weak-duality}. Table~\ref{tab:example} and
+$yb=\tfrac12\cdot4+\tfrac12\cdot6=5=cx^{\ast}$, achieving equality in
+Proposition~\ref{prop:weak-duality}, which certifies both as optimal.
+Table~\ref{tab:example} and
 Figure~\ref{fig:example} summarise the run.
 
 \begin{table}[ht]
